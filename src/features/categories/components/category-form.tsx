@@ -127,7 +127,7 @@ export function CategoryForm({ initialCategory }: CategoryFormProps) {
                 value={name}
                 disabled={isSubmitting}
                 onChange={(e) => handleNameChange(e.target.value)}
-                placeholder="e.g. Sneakers"
+                placeholder="e.g. Heels & Sandals"
                 aria-invalid={Boolean(errors.name)}
               />
               {errors.name && (

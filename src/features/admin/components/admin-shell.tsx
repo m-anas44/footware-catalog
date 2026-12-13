@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -127,9 +128,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         {/* Desktop Sidebar */}
         <aside className="hidden w-60 shrink-0 flex-col border-r border-border bg-background md:flex">
           <div className="flex h-16 items-center gap-2.5 border-b border-border px-5">
-            <span className="flex size-7 items-center justify-center rounded-md bg-primary text-[11px] font-bold tracking-wider text-primary-foreground">
-              AC
-            </span>
+            <Image
+              src="/logo.png"
+              alt="A Collection"
+              width={28}
+              height={28}
+              className="size-7 object-contain"
+            />
             <div className="leading-tight">
               <p className="text-sm font-semibold tracking-tight">
                 A Collection

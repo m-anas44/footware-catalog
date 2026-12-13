@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, Search } from "lucide-react";
@@ -21,46 +22,76 @@ export function PublicHeader() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border/70 bg-background/95 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-8">
+    <>
+      <div className="bg-[#29271f] px-4 py-2 text-center text-[9px] font-medium uppercase tracking-[0.2em] text-[#e8dfd1]">
+        Discover the collection · Explore timeless styles
+      </div>
+
+      <header className="sticky top-0 z-40 border-b border-[#e9e5dd] bg-[#faf9f6]/95 backdrop-blur-md">
+        <div className="mx-auto flex h-[76px] max-w-[1440px] items-center justify-between gap-5 px-5 sm:px-10 lg:px-16">
           <Link
             href="/"
-            className="flex items-center gap-2.5 text-base font-semibold tracking-tight text-foreground"
+            className="group flex items-center gap-3"
           >
-            <span className="flex size-7 items-center justify-center rounded-md bg-primary text-[11px] font-bold tracking-wider text-primary-foreground">
-              AC
+            <Image
+              src="/logo.png"
+              alt="A Collection"
+              width={40}
+              height={40}
+              preload
+              className="size-10 object-contain"
+            />
+            <span>
+              <span className="block font-serif text-xl leading-none tracking-wide text-[#302d27]">
+                A Collection
+              </span>
+              <span className="mt-1 block text-[8px] uppercase tracking-[0.24em] text-[#938a7d]">
+                Footwear
+              </span>
             </span>
-            <span className="tracking-tight">A Collection</span>
           </Link>
 
           <nav
             aria-label="Primary"
-            className="hidden items-center gap-1 md:flex"
+            className="hidden items-center gap-7 lg:flex"
           >
+            <Link
+              href="/"
+              className={cn(
+                "text-[10px] font-semibold uppercase tracking-[0.13em] transition-colors",
+                pathname === "/"
+                  ? "text-[#9a8060]"
+                  : "text-[#777166] hover:text-[#29271f]"
+              )}
+            >
+              Home
+            </Link>
+
             <Link
               href="/products"
               className={cn(
-                "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+                "text-[10px] font-semibold uppercase tracking-[0.13em] transition-colors",
                 pathname === "/products"
-                  ? "bg-muted text-foreground"
-                  : "text-muted-foreground hover:text-foreground"
+                  ? "text-[#9a8060]"
+                  : "text-[#777166] hover:text-[#29271f]"
               )}
             >
-              All Footwear
+              All footwear
             </Link>
+
             {visibleCategories.slice(0, 4).map((category) => {
               const href = `/categories/${category.slug}`;
               const isActive = pathname === href;
+
               return (
                 <Link
                   key={category.publicId}
                   href={href}
                   className={cn(
-                    "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+                    "text-[10px] font-semibold uppercase tracking-[0.13em] transition-colors",
                     isActive
-                      ? "bg-muted text-foreground"
-                      : "text-muted-foreground hover:text-foreground"
+                      ? "text-[#9a8060]"
+                      : "text-[#777166] hover:text-[#29271f]"
                   )}
                 >
                   {category.name}
@@ -68,89 +99,92 @@ export function PublicHeader() {
               );
             })}
           </nav>
-        </div>
 
-        <div className="flex items-center gap-2">
-          <Link
-            href="/products"
-            aria-label="Search catalog"
-            className={cn(
-              buttonVariants({ variant: "ghost", size: "icon" }),
-              "hidden sm:inline-flex"
-            )}
-          >
-            <Search className="size-4" />
-          </Link>
-
-          <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-            <SheetTrigger
-              render={
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="md:hidden"
-                  aria-label="Open navigation menu"
-                />
-              }
+          <div className="flex items-center gap-2">
+            <Link
+              href="/products"
+              aria-label="Browse and search catalog"
+              className={cn(
+                buttonVariants({ variant: "ghost", size: "icon" }),
+                "hidden text-[#625a4d] hover:bg-[#eeeae2] hover:text-[#29271f] sm:inline-flex"
+              )}
             >
-              <Menu className="size-5" />
-            </SheetTrigger>
-            <SheetContent side="right" className="w-72">
-              <SheetHeader>
-                <SheetTitle className="text-left">A Collection</SheetTitle>
-              </SheetHeader>
-              <nav className="mt-6 flex flex-col gap-1">
-                <Link
-                  href="/"
-                  onClick={() => setMobileOpen(false)}
-                  className={cn(
-                    "rounded-md px-3 py-2 text-sm font-medium transition-colors",
-                    pathname === "/"
-                      ? "bg-muted text-foreground"
-                      : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-                  )}
-                >
-                  Catalog Home
-                </Link>
-                <Link
-                  href="/products"
-                  onClick={() => setMobileOpen(false)}
-                  className={cn(
-                    "rounded-md px-3 py-2 text-sm font-medium transition-colors",
-                    pathname === "/products"
-                      ? "bg-muted text-foreground"
-                      : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-                  )}
-                >
-                  All Footwear
-                </Link>
+              <Search className="size-4" />
+            </Link>
 
-                <div className="mt-4 px-3 pb-1 text-xs font-medium tracking-wider text-muted-foreground uppercase">
-                  Categories
-                </div>
-                {visibleCategories.map((category) => {
-                  const href = `/categories/${category.slug}`;
-                  return (
+            <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+              <SheetTrigger
+                render={
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="text-[#39362f] hover:bg-[#eeeae2] lg:hidden"
+                    aria-label="Open navigation menu"
+                  />
+                }
+              >
+                <Menu className="size-5" />
+              </SheetTrigger>
+
+              <SheetContent
+                side="right"
+                className="w-[300px] border-l-[#e5e0d7] bg-[#faf9f6] sm:w-[360px]"
+              >
+                <SheetHeader className="border-b border-[#e5e0d7] pb-5">
+                  <SheetTitle className="text-left font-serif text-2xl font-normal text-[#302d27]">
+                    A Collection
+                  </SheetTitle>
+                </SheetHeader>
+
+                <nav className="mt-7 flex flex-col gap-1">
+                  {[
+                    { name: "Home", href: "/" },
+                    { name: "All footwear", href: "/products" },
+                  ].map((item) => (
                     <Link
-                      key={category.publicId}
-                      href={href}
+                      key={item.href}
+                      href={item.href}
                       onClick={() => setMobileOpen(false)}
                       className={cn(
-                        "rounded-md px-3 py-2 text-sm transition-colors",
-                        pathname === href
-                          ? "bg-muted font-medium text-foreground"
-                          : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                        "px-3 py-3 text-sm transition-colors",
+                        pathname === item.href
+                          ? "bg-[#eeeae2] text-[#8c7658]"
+                          : "text-[#625a4d] hover:bg-[#f1eee8]"
                       )}
                     >
-                      {category.name}
+                      {item.name}
                     </Link>
-                  );
-                })}
-              </nav>
-            </SheetContent>
-          </Sheet>
+                  ))}
+
+                  <p className="mb-2 mt-7 px-3 text-[9px] font-semibold uppercase tracking-[0.2em] text-[#9a8060]">
+                    Collections
+                  </p>
+
+                  {visibleCategories.map((category) => {
+                    const href = `/categories/${category.slug}`;
+
+                    return (
+                      <Link
+                        key={category.publicId}
+                        href={href}
+                        onClick={() => setMobileOpen(false)}
+                        className={cn(
+                          "px-3 py-3 text-sm transition-colors",
+                          pathname === href
+                            ? "bg-[#eeeae2] text-[#8c7658]"
+                            : "text-[#625a4d] hover:bg-[#f1eee8]"
+                        )}
+                      >
+                        {category.name}
+                      </Link>
+                    );
+                  })}
+                </nav>
+              </SheetContent>
+            </Sheet>
+          </div>
         </div>
-      </div>
-    </header>
+      </header>
+    </>
   );
 }

@@ -35,7 +35,7 @@ import {
 import type { Product, ProductColor, ProductImage, ProductStatus } from "@/types";
 import { cn, slugify } from "@/lib/utils";
 
-const COMMON_EU_SIZES = ["37", "38", "39", "40", "41", "42", "43", "44", "45", "46"];
+const COMMON_EU_SIZES = ["35", "36", "37", "38", "39", "40", "41", "42"];
 
 interface ProductFormProps {
   initialProduct?: Product;
@@ -390,7 +390,7 @@ export function ProductForm({ initialProduct }: ProductFormProps) {
                     value={name}
                     disabled={isSubmitting}
                     onChange={(e) => handleNameChange(e.target.value)}
-                    placeholder="e.g. Classic Leather Loafer"
+                    placeholder="e.g. Pearl Strap Sandal"
                     aria-invalid={Boolean(errors.name)}
                   />
                   {errors.name && (
@@ -411,7 +411,7 @@ export function ProductForm({ initialProduct }: ProductFormProps) {
                         setErrors((prev) => ({ ...prev, slug: undefined }));
                       }
                     }}
-                    placeholder="classic-leather-loafer"
+                    placeholder="pearl-strap-sandal"
                     aria-invalid={Boolean(errors.slug)}
                   />
                   {errors.slug && (
@@ -692,7 +692,7 @@ export function ProductForm({ initialProduct }: ProductFormProps) {
                     value={customSize}
                     disabled={isSubmitting}
                     onChange={(e) => setCustomSize(e.target.value)}
-                    placeholder="Custom size (e.g. 47 or 7/10)"
+                    placeholder="Custom size (e.g. 43 or 6/10)"
                     className="max-w-xs"
                     onKeyDown={(e) => {
                       if (e.key === "Enter") {

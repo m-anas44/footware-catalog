@@ -15,7 +15,9 @@ export default function PublicLayout({ children }: LayoutProps<"/">) {
           <PublicHeader />
         </Suspense>
         <main className="flex-1">{children}</main>
-        <PublicFooter />
+        <Suspense fallback={null}>
+          <PublicFooter />
+        </Suspense>
       </div>
     </PublicCatalogProvider>
   );

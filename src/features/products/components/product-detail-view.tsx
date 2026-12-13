@@ -1,19 +1,22 @@
+
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, Check } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+
 import { buttonVariants } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+
 import { productApi } from "@/features/products/api/product-api";
 import { ProductCard } from "@/features/products/components/product-card";
 import { usePublicCatalog } from "@/features/products/components/public-catalog-provider";
+
 import { formatCurrency, resolveColorHex } from "@/lib/colors";
-import type { Product } from "@/types";
 import { cn } from "@/lib/utils";
+
+import type { Product } from "@/types";
 
 interface ProductDetailViewProps {
   slug: string;
@@ -25,19 +28,23 @@ interface ProductLoadState {
   notFound: boolean;
 }
 
+const INITIAL_LOAD_STATE: ProductLoadState = {
+  loadedSlug: null,
+  product: null,
+  notFound: false,
+};
+
 export function ProductDetailView({ slug }: ProductDetailViewProps) {
   const { publicProducts, getCategoryByPublicId } = usePublicCatalog();
 
-  const [loadState, setLoadState] = useState<ProductLoadState>({
-    loadedSlug: null,
-    product: null,
-    notFound: false,
-  });
+  const [loadState, setLoadState] =
+    useState<ProductLoadState>(INITIAL_LOAD_STATE);
 
   const [selectedImageId, setSelectedImageId] = useState<string | null>(null);
   const [selectedColor, setSelectedColor] = useState<string | null>(null);
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
 
+  // Fetch product details
   useEffect(() => {
     let active = true;
 
@@ -45,14 +52,29 @@ export function ProductDetailView({ slug }: ProductDetailViewProps) {
       .getPublicProductBySlug(slug)
       .then((fetched) => {
         if (!active) return;
-        setLoadState({ loadedSlug: slug, product: fetched, notFound: false });
+
+        setLoadState({
+          loadedSlug: slug,
+          product: fetched,
+          notFound: false,
+        });
+
         setSelectedImageId(null);
         setSelectedColor(null);
         setSelectedSize(null);
       })
       .catch(() => {
         if (!active) return;
-        setLoadState({ loadedSlug: slug, product: null, notFound: true });
+
+        setLoadState({
+          loadedSlug: slug,
+          product: null,
+          notFound: true,
+        });
+
+        setSelectedImageId(null);
+        setSelectedColor(null);
+        setSelectedSize(null);
       });
 
     return () => {
@@ -61,313 +83,432 @@ export function ProductDetailView({ slug }: ProductDetailViewProps) {
   }, [slug]);
 
   const isLoading = loadState.loadedSlug !== slug;
-  const product = loadState.product;
+  const product = isLoading ? null : loadState.product;
 
-  const orderedImages = useMemo(() => {
-    if (!product) return [];
-    const primary = product.images.find((img) => img.isPrimary);
-    const rest = product.images.filter((img) => !img.isPrimary);
-    return primary ? [primary, ...rest] : product.images;
-  }, [product]);
-
-  if (isLoading) {
-    return (
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
-        <Skeleton className="mb-6 h-4 w-48" />
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-12">
-          <div className="space-y-3 lg:col-span-7">
-            <Skeleton className="aspect-[4/3] w-full rounded-xl" />
-            <div className="grid grid-cols-4 gap-3">
-              <Skeleton className="aspect-[4/3] rounded-lg" />
-              <Skeleton className="aspect-[4/3] rounded-lg" />
-            </div>
-          </div>
-          <div className="space-y-6 lg:col-span-5">
-            <Skeleton className="h-6 w-24" />
-            <Skeleton className="h-9 w-64" />
-            <Skeleton className="h-20 w-full" />
-            <Skeleton className="h-24 w-full" />
-          </div>
-        </div>
-      </div>
-    );
-  }
-
+  // Resolve category
   const category = product
     ? getCategoryByPublicId(product.categoryPublicId) ?? product.category
     : undefined;
 
-  if (loadState.notFound || !product || !category) {
+  // Keep primary image first
+  const orderedImages = useMemo(() => {
+    if (!product) return [];
+
+    const primary = product.images.find((image) => image.isPrimary);
+    const remaining = product.images.filter((image) => !image.isPrimary);
+
+    return primary ? [primary, ...remaining] : product.images;
+  }, [product]);
+
+  // Selected image
+  const activeImage =
+    orderedImages.find((image) => image.publicId === selectedImageId) ??
+    orderedImages[0];
+
+  // Selected specifications
+  const activeColorName =
+    selectedColor ?? product?.colors[0]?.name ?? "";
+
+  const activeSize = selectedSize ?? product?.sizes[0] ?? "";
+
+  // Related products
+  const relatedProducts = product
+    ? publicProducts
+        .filter(
+          (item) =>
+            item.categoryPublicId === product.categoryPublicId &&
+            item.publicId !== product.publicId
+        )
+        .slice(0, 4)
+    : [];
+
+  // Loading state
+  if (isLoading) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-20 text-center sm:px-6">
-        <p className="text-sm font-medium text-muted-foreground">
-          Product Unavailable
-        </p>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight">
-          This product is not currently available.
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          It may be saved as a draft or belong to a hidden category.
-        </p>
-        <Link
-          href="/products"
-          className={cn(buttonVariants({ variant: "default" }), "mt-6")}
-        >
-          <ArrowLeft className="size-4" />
-          Back to Catalog
-        </Link>
-      </div>
+      <main className="min-h-screen bg-[#faf9f6] text-[#25231f]">
+        <div className="mx-auto max-w-[1440px] px-5 py-8 sm:px-10 lg:px-16 lg:py-12">
+          <Skeleton className="mb-8 h-3 w-64 bg-[#eeeae2]" />
+
+          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-16">
+            <div className="space-y-4 lg:col-span-7">
+              <Skeleton className="aspect-[4/5] w-full bg-[#eeeae2]" />
+
+              <div className="grid grid-cols-4 gap-3 sm:grid-cols-5">
+                {Array.from({ length: 5 }).map((_, index) => (
+                  <Skeleton
+                    key={index}
+                    className="aspect-[4/5] bg-[#eeeae2]"
+                  />
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-7 lg:col-span-5 lg:pt-8">
+              <Skeleton className="h-3 w-24 bg-[#eeeae2]" />
+              <Skeleton className="h-12 w-3/4 bg-[#eeeae2]" />
+              <Skeleton className="h-20 w-full bg-[#eeeae2]" />
+              <Skeleton className="h-24 w-full bg-[#eeeae2]" />
+              <Skeleton className="h-px w-full bg-[#eeeae2]" />
+              <Skeleton className="h-8 w-40 bg-[#eeeae2]" />
+              <Skeleton className="h-14 w-full bg-[#eeeae2]" />
+            </div>
+          </div>
+        </div>
+      </main>
     );
   }
 
-  const activeImage =
-    orderedImages.find((img) => img.publicId === selectedImageId) ??
-    orderedImages[0];
+  // Product unavailable
+  if (loadState.notFound || !product || !category) {
+    return (
+      <main className="flex min-h-[75vh] items-center justify-center bg-[#faf9f6] px-5 text-[#25231f]">
+        <div className="max-w-md text-center">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-[#9b7952]">
+            Product unavailable
+          </p>
 
-  const activeColorName = selectedColor ?? product.colors[0]?.name ?? "";
-  const activeSize = selectedSize ?? product.sizes[0] ?? "";
+          <h1 className="mt-5 font-serif text-3xl leading-tight sm:text-4xl">
+            This design is no longer available.
+          </h1>
 
-  const relatedProducts = publicProducts
-    .filter(
-      (p) =>
-        p.categoryPublicId === product.categoryPublicId &&
-        p.publicId !== product.publicId
-    )
-    .slice(0, 4);
+          <p className="mt-4 text-sm leading-7 text-[#827b6f]">
+            The product may have been removed, saved as a draft, or belong to
+            a category that is currently unavailable.
+          </p>
+
+          <Link
+            href="/products"
+            className={cn(
+              buttonVariants({ size: "lg" }),
+              "mt-8 h-12 rounded-none bg-[#29271f] px-7 text-xs uppercase tracking-[0.12em] text-white hover:bg-[#494337]"
+            )}
+          >
+            <ArrowLeft className="mr-2 size-4" />
+            Back to collection
+          </Link>
+        </div>
+      </main>
+    );
+  }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
-      <nav
-        aria-label="Breadcrumb"
-        className="mb-6 flex flex-wrap items-center gap-2 text-xs text-muted-foreground"
-      >
-        <Link href="/" className="hover:text-foreground">
-          Catalog
-        </Link>
-        <span>/</span>
-        <Link
-          href={`/categories/${category.slug}`}
-          className="hover:text-foreground"
-        >
-          {category.name}
-        </Link>
-        <span>/</span>
-        <span className="font-medium text-foreground">{product.name}</span>
-      </nav>
+    <main className="min-h-screen bg-[#faf9f6] text-[#25231f]">
+      <div className="mx-auto max-w-[1440px] px-5 py-8 sm:px-10 lg:px-16 lg:py-12">
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-12">
-        {/* Image Gallery */}
-        <div className="space-y-3 lg:col-span-7">
-          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-border/70 bg-[#F5F4F1]">
-            {activeImage ? (
-              <Image
-                src={activeImage.secureUrl}
-                alt={activeImage.alt || product.name}
-                fill
-                unoptimized
-                priority
-                className="object-cover"
-              />
-            ) : (
-              <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-                No image available
+        {/* Breadcrumb */}
+        <nav
+          aria-label="Breadcrumb"
+          className="mb-8 flex flex-wrap items-center gap-2 text-[10px] uppercase tracking-[0.12em] text-[#938a7d]"
+        >
+          <Link href="/" className="transition-colors hover:text-[#29271f]">
+            Home
+          </Link>
+
+          <span>/</span>
+
+          <Link
+            href={`/categories/${category.slug}`}
+            className="transition-colors hover:text-[#29271f]"
+          >
+            {category.name}
+          </Link>
+
+          <span>/</span>
+
+          <span className="font-semibold text-[#39362f]">
+            {product.name}
+          </span>
+        </nav>
+
+        {/* Main Product Section */}
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-16">
+
+          {/* Product Gallery */}
+          <section className="space-y-4 lg:col-span-7">
+            <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#eeeae2]">
+
+              {activeImage ? (
+                <Image
+                  src={activeImage.secureUrl}
+                  alt={activeImage.alt || product.name}
+                  fill
+                  unoptimized
+                  priority
+                  sizes="(max-width: 1024px) 100vw, 58vw"
+                  className="object-cover transition-transform duration-700"
+                />
+              ) : (
+                <div className="flex h-full items-center justify-center text-sm text-[#827b6f]">
+                  Image coming soon
+                </div>
+              )}
+
+              <span className="absolute bottom-4 left-4 bg-[#faf9f6]/90 px-4 py-2 text-[9px] uppercase tracking-[0.16em] text-[#625a4d] backdrop-blur-sm">
+                {category.name}
+              </span>
+            </div>
+
+            {/* Thumbnail Gallery */}
+            {orderedImages.length > 1 && (
+              <div className="grid grid-cols-4 gap-3 sm:grid-cols-5">
+                {orderedImages.map((image) => {
+                  const isSelected =
+                    activeImage?.publicId === image.publicId;
+
+                  return (
+                    <button
+                      key={image.publicId}
+                      type="button"
+                      onClick={() => setSelectedImageId(image.publicId)}
+                      aria-label={`View ${image.alt || product.name}`}
+                      aria-pressed={isSelected}
+                      className={cn(
+                        "relative aspect-[4/5] overflow-hidden bg-[#eeeae2] transition-all duration-300",
+                        isSelected
+                          ? "outline-2 outline-offset-2 outline-[#9b7952]"
+                          : "opacity-65 hover:opacity-100"
+                      )}
+                    >
+                      <Image
+                        src={image.secureUrl}
+                        alt={image.alt || product.name}
+                        fill
+                        unoptimized
+                        sizes="(max-width: 640px) 22vw, 120px"
+                        className="object-cover"
+                      />
+                    </button>
+                  );
+                })}
               </div>
             )}
-          </div>
+          </section>
 
-          {orderedImages.length > 1 && (
-            <div className="grid grid-cols-4 gap-3 sm:grid-cols-5">
-              {orderedImages.map((img) => {
-                const isSelected = activeImage?.publicId === img.publicId;
-                return (
-                  <button
-                    key={img.publicId}
-                    type="button"
-                    onClick={() => setSelectedImageId(img.publicId)}
-                    aria-label={`View ${img.alt || product.name}`}
-                    className={cn(
-                      "relative aspect-[4/3] overflow-hidden rounded-lg border bg-[#F5F4F1] transition-all",
-                      isSelected
-                        ? "border-primary ring-2 ring-primary/20"
-                        : "border-border/70 opacity-75 hover:opacity-100"
-                    )}
-                  >
-                    <Image
-                      src={img.secureUrl}
-                      alt={img.alt || product.name}
-                      fill
-                      unoptimized
-                      className="object-cover"
-                    />
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
+          {/* Product Information */}
+          <section className="flex flex-col lg:col-span-5 lg:pt-8">
 
-        {/* Product Specifications */}
-        <div className="flex flex-col space-y-6 lg:col-span-5">
-          <div className="space-y-2.5">
-            <Link href={`/categories/${category.slug}`}>
-              <Badge variant="secondary" className="font-normal">
+            {/* Heading */}
+            <div>
+              <Link
+                href={`/categories/${category.slug}`}
+                className="inline-block text-[10px] font-semibold uppercase tracking-[0.25em] text-[#9b7952] transition-colors hover:text-[#29271f]"
+              >
                 {category.name}
-              </Badge>
-            </Link>
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-              {product.name}
-            </h1>
+              </Link>
 
-            <div className="grid grid-cols-1 gap-2.5 pt-2 sm:grid-cols-2">
-              <div className="rounded-lg border border-border bg-muted/20 px-4 py-3">
-                <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-                  Price per Pair
+              <h1 className="mt-4 font-serif text-4xl leading-tight tracking-tight text-[#302d27] sm:text-5xl">
+                {product.name}
+              </h1>
+
+              {product.description ? (
+                <p className="mt-5 max-w-lg text-sm leading-7 text-[#777166]">
+                  {product.description}
                 </p>
-                <p className="mt-0.5 text-xl font-semibold tracking-tight text-foreground">
+              ) : (
+                <p className="mt-5 text-sm leading-7 text-[#938a7d]">
+                  A closer look at this design from our collection.
+                </p>
+              )}
+            </div>
+
+            {/* Pricing */}
+            <div
+              className={cn(
+                "mt-9 grid grid-cols-1 gap-px bg-[#ded8ce]",
+                product.dozenDealEnabled &&
+                  product.dozenDealPrice !== undefined &&
+                  "sm:grid-cols-2"
+              )}
+            >
+              <div className="bg-[#f1eee8] px-5 py-5">
+                <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-[#827b6f]">
+                  Price per pair
+                </p>
+
+                <p className="mt-2 font-serif text-3xl text-[#302d27]">
                   {formatCurrency(product.pairPrice)}
                 </p>
               </div>
+
               {product.dozenDealEnabled &&
                 product.dozenDealPrice !== undefined && (
-                  <div className="rounded-lg border border-primary/25 bg-primary/5 px-4 py-3">
-                    <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-                      12 Pairs Deal
+                  <div className="bg-[#eae5dc] px-5 py-5">
+                    <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-[#827b6f]">
+                      12 pairs collection deal
                     </p>
-                    <p className="mt-0.5 text-xl font-semibold tracking-tight text-foreground">
+
+                    <p className="mt-2 font-serif text-3xl text-[#302d27]">
                       {formatCurrency(product.dozenDealPrice)}
                     </p>
                   </div>
                 )}
             </div>
 
-            {product.description ? (
-              <p className="pt-1 text-sm leading-relaxed text-muted-foreground">
-                {product.description}
+            <div className="my-9 h-px bg-[#e5e0d7]" />
+
+            {/* Available Colours */}
+            <section className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#39362f]">
+                  Available colours
+                </h2>
+
+                {activeColorName && (
+                  <span className="text-xs text-[#827b6f]">
+                    {activeColorName}
+                  </span>
+                )}
+              </div>
+
+              {product.colors.length > 0 ? (
+                <div className="flex flex-wrap gap-4">
+                  {product.colors.map((color) => {
+                    const isSelected = activeColorName === color.name;
+
+                    return (
+                      <button
+                        key={color.name}
+                        type="button"
+                        onClick={() => setSelectedColor(color.name)}
+                        aria-label={`Select ${color.name}`}
+                        aria-pressed={isSelected}
+                        title={color.name}
+                        className={cn(
+                          "flex size-10 items-center justify-center rounded-full border transition-all duration-200",
+                          isSelected
+                            ? "border-[#8c7658] ring-2 ring-[#8c7658]/20 ring-offset-2 ring-offset-[#faf9f6]"
+                            : "border-black/10 hover:scale-105"
+                        )}
+                        style={{
+                          backgroundColor: resolveColorHex(
+                            color.name,
+                            color.hex
+                          ),
+                        }}
+                      >
+                        {isSelected && (
+                          <Check className="size-4 text-white drop-shadow-md" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="text-xs text-[#938a7d]">
+                  Contact us for available colour options.
+                </p>
+              )}
+            </section>
+
+            <div className="my-9 h-px bg-[#e5e0d7]" />
+
+            {/* Available Sizes */}
+            <section className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#39362f]">
+                  Available sizes (EU)
+                </h2>
+
+                <span className="text-xs text-[#827b6f]">
+                  {product.sizes.length}{" "}
+                  {product.sizes.length === 1 ? "option" : "options"}
+                </span>
+              </div>
+
+              {product.sizes.length > 0 ? (
+                <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
+                  {product.sizes.map((size) => {
+                    const isSelected = activeSize === size;
+
+                    return (
+                      <button
+                        key={size}
+                        type="button"
+                        onClick={() => setSelectedSize(size)}
+                        aria-pressed={isSelected}
+                        className={cn(
+                          "flex h-12 items-center justify-center border text-sm transition-colors duration-200",
+                          isSelected
+                            ? "border-[#29271f] bg-[#29271f] text-white"
+                            : "border-[#ded8ce] bg-transparent text-[#39362f] hover:border-[#9b7952]"
+                        )}
+                      >
+                        {size}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="text-xs text-[#938a7d]">
+                  Contact us for available sizes.
+                </p>
+              )}
+            </section>
+
+            {/* Bottom Actions */}
+            <div className="mt-10 border-t border-[#e5e0d7] pt-7">
+              <p className="text-xs leading-6 text-[#827b6f]">
+                Interested in this design? Explore more styles from our
+                collection or contact us to discuss availability and
+                ordering details.
               </p>
-            ) : (
-              <p className="pt-1 text-sm text-muted-foreground italic">
-                More details available on request.
-              </p>
-            )}
-          </div>
 
-          <Separator />
+              <Link
+                href="/products"
+                className={cn(
+                  buttonVariants({ size: "lg" }),
+                  "mt-5 h-12 w-full rounded-none bg-[#29271f] text-xs uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#494337]"
+                )}
+              >
+                <ArrowLeft className="mr-2 size-4" />
+                Continue exploring
+              </Link>
 
-          {/* Colors */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between text-sm">
-              <span className="font-medium text-foreground">Color</span>
-              <span className="text-muted-foreground">{activeColorName}</span>
+              <Link
+                href={`/categories/${category.slug}`}
+                className="mt-4 block text-center text-[10px] font-medium uppercase tracking-[0.14em] text-[#827b6f] transition-colors hover:text-[#29271f]"
+              >
+                More from {category.name}
+              </Link>
             </div>
-            <div className="flex flex-wrap gap-2.5">
-              {product.colors.map((color) => {
-                const isSelected = activeColorName === color.name;
-                return (
-                  <button
-                    key={color.name}
-                    type="button"
-                    onClick={() => setSelectedColor(color.name)}
-                    className={cn(
-                      "flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
-                      isSelected
-                        ? "border-primary bg-muted text-foreground"
-                        : "border-border bg-background text-muted-foreground hover:border-foreground/40 hover:text-foreground"
-                    )}
-                  >
-                    <span
-                      className="flex size-3.5 items-center justify-center rounded-full border border-border/80"
-                      style={{
-                        backgroundColor: resolveColorHex(color.name, color.hex),
-                      }}
-                    >
-                      {isSelected && (
-                        <Check className="size-2.5 text-white mix-blend-difference" />
-                      )}
-                    </span>
-                    {color.name}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Sizes */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between text-sm">
-              <span className="font-medium text-foreground">
-                Available Sizes (EU)
-              </span>
-              <span className="text-muted-foreground">
-                {product.sizes.length}{" "}
-                {product.sizes.length === 1 ? "size" : "sizes"}
-              </span>
-            </div>
-            <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-4">
-              {product.sizes.map((size) => {
-                const isSelected = activeSize === size;
-                return (
-                  <button
-                    key={size}
-                    type="button"
-                    onClick={() => setSelectedSize(size)}
-                    className={cn(
-                      "flex h-10 items-center justify-center rounded-lg border text-sm font-medium transition-colors",
-                      isSelected
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border bg-background text-foreground hover:border-foreground/40"
-                    )}
-                  >
-                    {size}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <Separator />
-
-          <div className="flex flex-wrap items-center gap-3 pt-1">
-            <Link
-              href="/products"
-              className={buttonVariants({ variant: "outline", size: "default" })}
-            >
-              <ArrowLeft className="size-4" />
-              All Footwear
-            </Link>
-            <Link
-              href={`/categories/${category.slug}`}
-              className={buttonVariants({ variant: "ghost", size: "default" })}
-            >
-              More in {category.name}
-            </Link>
-          </div>
+          </section>
         </div>
-      </div>
 
-      {relatedProducts.length > 0 && (
-        <section className="mt-16 border-t border-border pt-12">
-          <div className="mb-6 flex items-center justify-between">
-            <h2 className="text-lg font-semibold tracking-tight">
-              More in {category.name}
-            </h2>
-            <Link
-              href={`/categories/${category.slug}`}
-              className="text-sm font-medium text-muted-foreground hover:text-foreground"
-            >
-              View all
-            </Link>
-          </div>
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {relatedProducts.map((item) => (
-              <ProductCard
-                key={item.publicId}
-                product={item}
-                category={getCategoryByPublicId(item.categoryPublicId)}
-              />
-            ))}
-          </div>
-        </section>
-      )}
-    </div>
+        {/* Related Products */}
+        {relatedProducts.length > 0 && (
+          <section className="mt-24 border-t border-[#e5e0d7] pt-12">
+
+            <div className="mb-9 flex items-end justify-between gap-4">
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9b7952]">
+                  Keep exploring
+                </p>
+
+                <h2 className="mt-3 font-serif text-3xl text-[#302d27] sm:text-4xl">
+                  More from {category.name}
+                </h2>
+              </div>
+
+              <Link
+                href={`/categories/${category.slug}`}
+                className="shrink-0 text-xs font-medium text-[#746b5d] transition-colors hover:text-[#29271f]"
+              >
+                View all
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4 lg:gap-x-7">
+              {relatedProducts.map((item) => (
+                <ProductCard
+                  key={item.publicId}
+                  product={item}
+                  category={getCategoryByPublicId(item.categoryPublicId)}
+                />
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
+    </main>
   );
 }

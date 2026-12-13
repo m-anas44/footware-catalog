@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Loader2, Lock } from "lucide-react";
@@ -95,9 +96,14 @@ export function AdminLoginForm() {
     <div className="flex min-h-screen flex-col items-center justify-center bg-muted/20 px-4 py-12">
       <div className="w-full max-w-sm space-y-6">
         <div className="flex flex-col items-center space-y-2 text-center">
-          <div className="flex size-10 items-center justify-center rounded-lg bg-primary text-xs font-bold tracking-wider text-primary-foreground">
-            AC
-          </div>
+          <Image
+            src="/logo.png"
+            alt="A Collection"
+            width={48}
+            height={48}
+            priority
+            className="size-12 object-contain"
+          />
           <h1 className="text-xl font-semibold tracking-tight">
             A Collection Admin
           </h1>
