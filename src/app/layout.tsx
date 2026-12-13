@@ -10,10 +10,30 @@ const roboto = Roboto({
   variable: "--font-roboto",
 });
 
+function resolveMetadataBase(): URL {
+  const configuredUrl = process.env.NEXT_PUBLIC_APP_URL?.trim();
+  const vercelProdUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  const vercelUrl = process.env.VERCEL_URL?.trim();
+
+  const rawUrl =
+    configuredUrl && !configuredUrl.includes("localhost")
+      ? configuredUrl
+      : vercelProdUrl
+        ? `https://${vercelProdUrl}`
+        : vercelUrl
+          ? `https://${vercelUrl}`
+          : configuredUrl || "http://localhost:3000";
+
+  const normalized =
+    rawUrl.startsWith("http://") || rawUrl.startsWith("https://")
+      ? rawUrl
+      : `https://${rawUrl}`;
+
+  return new URL(normalized);
+}
+
 export const metadata: Metadata = {
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_APP_URL?.trim() || "http://localhost:3000"
-  ),
+  metadataBase: resolveMetadataBase(),
   title: {
     default: "A Collection | Ladies Footwear",
     template: "%s | A Collection",
@@ -28,13 +48,18 @@ export const metadata: Metadata = {
     apple: "/icon.png",
   },
   openGraph: {
+    type: "website",
+    locale: "en_US",
+    url: "/",
+    siteName: "A Collection",
     title: "A Collection | Ladies Footwear",
     description: "Discover our collection of ladies' footwear.",
     images: [
       {
         url: "/opengraph-image.png",
-        width: 1200,
-        height: 630,
+        width: 1672,
+        height: 941,
+        type: "image/png",
         alt: "A Collection | Ladies Footwear",
       },
     ],
